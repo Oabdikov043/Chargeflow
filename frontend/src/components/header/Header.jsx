@@ -25,7 +25,7 @@ export default function Header({ menuOpen, onMenuToggle }) {
 
         <div className="cf-header-right">
           <span className="cf-demo-badge">Demo</span>
-          <span className="cf-avatar">U</span>
+          <Link to="/profile" className="cf-avatar" aria-label="My profile">U</Link>
         </div>
       </div>
     </header>
