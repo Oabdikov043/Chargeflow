@@ -1,6 +1,29 @@
-import {useEffect,useState} from 'react';
-export default function App(){
- const [health,setHealth]=useState('проверка...');
- useEffect(()=>{fetch('/api/health').then(r=>r.json()).then(d=>setHealth(d.status)).catch(()=>setHealth('няма връзка'))},[]);
- return <main><span className="pill">Университетски проект · starter</span><h1>⚡ ChargeFlow</h1><p>Симулация и динамична оптимизация на зарядната мощност за електромобили.</p><section className="panel"><h2>Стартова конфигурация</h2><p><b>Backend:</b> {health}</p><p>Функционалните модули ще се разработват от екипа съгласно архитектурния проект и GitHub Issues.</p></section><footer>Този екран е само начален skeleton. Реални алгоритми, OCPP и база данни все още не са имплементирани.</footer></main>;
+
+import React from "react";
+import { Routes, Route } from "react-router";
+import MainLayout from "./layouts/MainLayout";
+
+function Page({ title }) {
+  return (
+    <section className="cf-page">
+      <h1>{title}</h1>
+      <p>This page will be developed soon.</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<MainLayout />}>
+        <Route index element={<Page title="Dashboard" />} />
+        <Route path="chargers" element={<Page title="Chargers" />} />
+        <Route path="requests" element={<Page title="Requests" />} />
+        <Route path="sessions" element={<Page title="Sessions" />} />
+        <Route path="simulation" element={<Page title="Simulation" />} />
+        <Route path="reports" element={<Page title="Reports" />} />
+        <Route path="*" element={<Page title="Page not found" />} />
+      </Route>
+    </Routes>
+  );
 }
