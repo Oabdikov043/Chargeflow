@@ -43,6 +43,13 @@
   font-weight: 600;
 }
 
+.cf-sidebar-collapsed {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  overflow: hidden;
+}
+
 @media (max-width: 1050px) {
   .cf-sidebar {
     position: fixed;
