@@ -1,0 +1,47 @@
+
+.cf-app {
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+.cf-layout {
+  display: flex;
+  align-items: stretch;
+  min-height: calc(100vh - 76px);
+}
+
+.cf-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+}
+
+.cf-sidebar-backdrop {
+  display: none;
+}
+
+.cf-page h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  color: #111827;
+}
+
+.cf-page p {
+  color: #64748b;
+}
+
+@media (max-width: 1050px) {
+  .cf-content {
+    padding: 20px;
+  }
+
+  .cf-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 76px 0 0;
+    z-index: 105;
+    border: 0;
+    background: rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+}

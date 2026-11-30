@@ -1,0 +1,62 @@
+
+.cf-sidebar {
+  width: 240px;
+  min-height: calc(100vh - 76px);
+  flex-shrink: 0;
+  background: #192537;
+  padding: 28px 14px;
+}
+
+.cf-sidebar-title {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin: 0 12px 20px;
+}
+
+.cf-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cf-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: #cbd5e1;
+  padding: 13px 15px;
+  border-radius: 9px;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.cf-sidebar-link:hover {
+  background: #29394e;
+}
+
+.cf-sidebar-active {
+  background: #134e4a;
+  color: #5eead4;
+  font-weight: 600;
+}
+
+@media (max-width: 1050px) {
+  .cf-sidebar {
+    position: fixed;
+    top: 76px;
+    bottom: 0;
+    left: 0;
+    min-height: 0;
+    z-index: 110;
+    transform: translateX(-100%);
+    transition: transform 0.25s;
+    overflow-y: auto;
+  }
+
+  .cf-sidebar-open {
+    transform: translateX(0);
+  }
+}
