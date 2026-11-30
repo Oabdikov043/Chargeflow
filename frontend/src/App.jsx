@@ -1,7 +1,13 @@
 
 import React from "react";
 import { Routes, Route } from "react-router";
+
 import MainLayout from "./layouts/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
 
 function Page({ title }) {
   return (
@@ -15,15 +21,24 @@ function Page({ title }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<MainLayout />}>
-        <Route index element={<Page title="Dashboard" />} />
-        <Route path="chargers" element={<Page title="Chargers" />} />
-        <Route path="requests" element={<Page title="Requests" />} />
-        <Route path="sessions" element={<Page title="Sessions" />} />
-        <Route path="simulation" element={<Page title="Simulation" />} />
-        <Route path="reports" element={<Page title="Reports" />} />
-        <Route path="*" element={<Page title="Page not found" />} />
+      {/* Public routes */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Protected routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<MainLayout />}>
+          <Route index element={<Page title="Dashboard" />} />
+          <Route path="chargers" element={<Page title="Chargers" />} />
+          <Route path="requests" element={<Page title="Requests" />} />
+          <Route path="sessions" element={<Page title="Sessions" />} />
+          <Route path="simulation" element={<Page title="Simulation" />} />
+          <Route path="reports" element={<Page title="Reports" />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
       </Route>
+
+      <Route path="*" element={<Page title="Page not found" />} />
     </Routes>
   );
 }
