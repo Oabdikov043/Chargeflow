@@ -87,7 +87,19 @@
 }
 
 .cf-menu-button {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 @media (max-width: 1050px) {
@@ -97,13 +109,8 @@
   }
 
   .cf-menu-button {
-    display: block;
-    margin-left: auto;
     border: 0;
-    background: transparent;
-    color: white;
     font-size: 25px;
-    cursor: pointer;
   }
 
   .cf-nav {

@@ -16,7 +16,7 @@ export default function Sidebar({ isOpen, onNavigate }) {
   return (
     <aside
       id="cf-sidebar"
-      className={`cf-sidebar ${isOpen ? "cf-sidebar-open" : ""}`}
+      className={`cf-sidebar ${isOpen ? "cf-sidebar-open" : "cf-sidebar-collapsed"}`}
     >
       <p className="cf-sidebar-title">MANAGEMENT</p>
 

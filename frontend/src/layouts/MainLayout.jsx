@@ -6,7 +6,9 @@ import Sidebar from "../components/sidebar/Sidebar";
 import "./MainLayout.css";
 
 export default function MainLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(() =>
+    typeof window === "undefined" ? true : window.innerWidth > 1050
+  );
 
   return (
     <div className="cf-app">
