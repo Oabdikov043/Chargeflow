@@ -8,6 +8,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import Chargers from "./pages/Chargers";
+import SitePowerLimits from "./pages/SitePowerLimits";
 
 function Page({ title }) {
   return (
@@ -29,12 +31,13 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Page title="Dashboard" />} />
-          <Route path="chargers" element={<Page title="Chargers" />} />
+          <Route path="chargers" element={<Chargers />} />
           <Route path="requests" element={<Page title="Requests" />} />
           <Route path="sessions" element={<Page title="Sessions" />} />
           <Route path="simulation" element={<Page title="Simulation" />} />
           <Route path="reports" element={<Page title="Reports" />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="sites" element={<SitePowerLimits />} />
         </Route>
       </Route>
 

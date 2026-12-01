@@ -1,0 +1,218 @@
+
+.chargers-page {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.chargers-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.chargers-header h1 {
+  margin: 0 0 8px;
+  color: #111827;
+}
+
+.chargers-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.primary-btn {
+  background: #0d9488;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.primary-btn:hover {
+  background: #0f766e;
+}
+
+.chargers-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  background: white;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.stat-card span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.stat-card h2 {
+  margin: 12px 0 0;
+  font-size: 30px;
+  color: #111827;
+}
+
+.chargers-container,
+.charger-form {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 24px;
+}
+
+.chargers-filters {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.chargers-filters input,
+.chargers-filters select,
+.charger-form input {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #111827;
+}
+
+.chargers-filters input {
+  flex: 1;
+  min-width: 0;
+}
+
+.charger-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.charger-form h2 {
+  margin: 0 0 5px;
+}
+
+.chargers-table-wrapper {
+  overflow-x: auto;
+}
+
+.chargers-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.chargers-table th,
+.chargers-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.chargers-table th {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.chargers-table td {
+  color: #334155;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-badge.available {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.status-badge.charging {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge.faulted {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.demo-notice {
+  font-size: 12px;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .chargers-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chargers-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .chargers-filters {
+    flex-direction: column;
+  }
+}
+
+
+.charger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.charger-action-btn {
+  border: none;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.charger-edit-btn {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.charger-edit-btn:hover {
+  background: #bfdbfe;
+}
+
+.charger-delete-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.charger-delete-btn:hover {
+  background: #fecaca;
+}
+
+.charger-form label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.charger-form-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 0;
+}
+
