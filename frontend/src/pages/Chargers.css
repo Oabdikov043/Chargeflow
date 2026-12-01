@@ -168,3 +168,51 @@
     flex-direction: column;
   }
 }
+
+
+.charger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.charger-action-btn {
+  border: none;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.charger-edit-btn {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.charger-edit-btn:hover {
+  background: #bfdbfe;
+}
+
+.charger-delete-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.charger-delete-btn:hover {
+  background: #fecaca;
+}
+
+.charger-form label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.charger-form-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 0;
+}
+

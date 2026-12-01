@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import Chargers from "./pages/Chargers";
+import SitePowerLimits from "./pages/SitePowerLimits";
 
 function Page({ title }) {
   return (
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="simulation" element={<Page title="Simulation" />} />
           <Route path="reports" element={<Page title="Reports" />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="sites" element={<SitePowerLimits />} />
         </Route>
       </Route>
 

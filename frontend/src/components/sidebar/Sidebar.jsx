@@ -10,6 +10,7 @@ const menuItems = [
   { path: "/sessions", label: "Sessions", icon: "🔋" },
   { path: "/simulation", label: "Simulation", icon: "▶️" },
   { path: "/reports", label: "Reports", icon: "📈" },
+  { path: "/sites", label: "Sites & Power", icon: "⚡" },
 ];
 
 export default function Sidebar({ isOpen, onNavigate }) {

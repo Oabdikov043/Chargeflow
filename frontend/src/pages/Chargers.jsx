@@ -33,17 +33,20 @@ const initialChargers = [
   },
 ];
 
+const emptyForm = {
+  name: "",
+  location: "",
+  power: "",
+};
+
 export default function Chargers() {
   const [chargers, setChargers] = useState(initialChargers);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
-
-  const [form, setForm] = useState({
-    name: "",
-    location: "",
-    power: "",
-  });
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState("");
 
   const filteredChargers = chargers.filter((charger) => {
     const matchesSearch =
@@ -58,34 +61,118 @@ export default function Chargers() {
     return matchesSearch && matchesStatus;
   });
 
-  function handleChange(e) {
+  function resetForm() {
+    setForm(emptyForm);
+    setEditingId(null);
+    setShowForm(false);
+    setError("");
+  }
+
+  function handleAdd() {
+    setForm(emptyForm);
+    setEditingId(null);
+    setError("");
+    setShowForm(true);
+  }
+
+  function handleEdit(charger) {
     setForm({
-      ...form,
-      [e.target.name]: e.target.value,
+      name: charger.name,
+      location: charger.location,
+      power: String(charger.power),
     });
+
+    setEditingId(charger.id);
+    setError("");
+    setShowForm(true);
+  }
+
+  function handleChange(e) {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setError("");
   }
 
   function handleSubmit(e) {
     e.preventDefault();
 
-    const newCharger = {
-      id: crypto.randomUUID(),
-      name: form.name.trim(),
-      location: form.location.trim(),
-      power: Number(form.power),
-      status: "Available",
-    };
+    const name = form.name.trim();
+    const location = form.location.trim();
+    const power = Number(form.power);
 
-    setChargers([...chargers, newCharger]);
+    if (
+      !name ||
+      !location ||
+      !form.power ||
+      !Number.isFinite(power) ||
+      power <= 0
+    ) {
+      setError("Please enter valid charger information.");
+      return;
+    }
 
-    setForm({
-      name: "",
-      location: "",
-      power: "",
-    });
+    if (editingId !== null) {
+      // Update existing charger
+      setChargers((prev) =>
+        prev.map((charger) =>
+          charger.id === editingId
+            ? {
+                ...charger,
+                name,
+                location,
+                power,
+              }
+            : charger
+        )
+      );
+    } else {
+      // Create new charger
+      const newCharger = {
+        id: crypto.randomUUID(),
+        name,
+        location,
+        power,
+        status: "Available",
+      };
 
-    setShowForm(false);
+      setChargers((prev) => [...prev, newCharger]);
+    }
+
+    resetForm();
   }
+
+  function handleDelete(charger) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${charger.name}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setChargers((prev) =>
+      prev.filter((item) => item.id !== charger.id)
+    );
+
+    if (editingId === charger.id) {
+      resetForm();
+    }
+  }
+
+  const totalChargers = chargers.length;
+
+  const availableChargers = chargers.filter(
+    (charger) => charger.status === "Available"
+  ).length;
+
+  const chargingChargers = chargers.filter(
+    (charger) => charger.status === "Charging"
+  ).length;
 
   return (
     <div className="chargers-page">
@@ -96,8 +183,9 @@ export default function Chargers() {
         </div>
 
         <button
+          type="button"
           className="primary-btn"
-          onClick={() => setShowForm(!showForm)}
+          onClick={showForm ? resetForm : handleAdd}
         >
           {showForm ? "Cancel" : "+ Add Charger"}
         </button>
@@ -106,33 +194,34 @@ export default function Chargers() {
       <div className="chargers-stats">
         <div className="stat-card">
           <span>Total Chargers</span>
-          <h2>{chargers.length}</h2>
+          <h2>{totalChargers}</h2>
         </div>
 
         <div className="stat-card">
           <span>Available</span>
-          <h2>
-            {chargers.filter(
-              (c) => c.status === "Available"
-            ).length}
-          </h2>
+          <h2>{availableChargers}</h2>
         </div>
 
         <div className="stat-card">
           <span>Charging</span>
-          <h2>
-            {chargers.filter(
-              (c) => c.status === "Charging"
-            ).length}
-          </h2>
+          <h2>{chargingChargers}</h2>
         </div>
       </div>
 
       {showForm && (
-        <form className="charger-form" onSubmit={handleSubmit}>
-          <h2>Add New Charger</h2>
+        <form
+          className="charger-form"
+          onSubmit={handleSubmit}
+        >
+          <h2>
+            {editingId !== null
+              ? "Edit Charger"
+              : "Add New Charger"}
+          </h2>
 
+          <label htmlFor="charger-name">Charger Name</label>
           <input
+            id="charger-name"
             name="name"
             placeholder="Charger name"
             value={form.name}
@@ -140,7 +229,9 @@ export default function Chargers() {
             required
           />
 
+          <label htmlFor="charger-location">Location</label>
           <input
+            id="charger-location"
             name="location"
             placeholder="Location"
             value={form.location}
@@ -148,19 +239,31 @@ export default function Chargers() {
             required
           />
 
+          <label htmlFor="charger-power">
+            Maximum Power (kW)
+          </label>
           <input
+            id="charger-power"
             name="power"
             type="number"
             min="0.1"
             step="0.1"
-            placeholder="Maximum power (kW)"
+            placeholder="Maximum power"
             value={form.power}
             onChange={handleChange}
             required
           />
 
+          {error && (
+            <p className="charger-form-error" role="alert">
+              {error}
+            </p>
+          )}
+
           <button type="submit" className="primary-btn">
-            Save Charger
+            {editingId !== null
+              ? "Save Changes"
+              : "Save Charger"}
           </button>
         </form>
       )}
@@ -193,6 +296,7 @@ export default function Chargers() {
                 <th>Location</th>
                 <th>Max Power</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
@@ -209,12 +313,32 @@ export default function Chargers() {
                       {charger.status}
                     </span>
                   </td>
+
+                  <td>
+                    <div className="charger-actions">
+                      <button
+                        type="button"
+                        className="charger-action-btn charger-edit-btn"
+                        onClick={() => handleEdit(charger)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="charger-action-btn charger-delete-btn"
+                        onClick={() => handleDelete(charger)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
 
               {filteredChargers.length === 0 && (
                 <tr>
-                  <td colSpan="4">No chargers found.</td>
+                  <td colSpan="5">No chargers found.</td>
                 </tr>
               )}
             </tbody>
