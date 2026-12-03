@@ -1,0 +1,211 @@
+
+.cf-requests-page {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.cf-requests-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.cf-requests-heading h1 {
+  margin: 0 0 8px;
+  color: #111827;
+  font-size: 28px;
+}
+
+.cf-requests-heading p {
+  margin: 0;
+  color: #64748b;
+}
+
+.cf-requests-primary {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 9px;
+  background: #0d9488;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cf-requests-primary:hover {
+  background: #0f766e;
+}
+
+.cf-requests-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.cf-requests-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cf-requests-stat span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.cf-requests-stat strong {
+  color: #111827;
+  font-size: 30px;
+}
+
+.cf-requests-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.cf-requests-card h2 {
+  margin: 0 0 20px;
+  color: #111827;
+  font-size: 20px;
+}
+
+.cf-requests-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.cf-requests-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cf-requests-form-grid input,
+.cf-requests-form-grid select,
+.cf-requests-toolbar input,
+.cf-requests-toolbar select {
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #111827;
+  font-size: 14px;
+}
+
+.cf-requests-form-grid input:focus,
+.cf-requests-form-grid select:focus,
+.cf-requests-toolbar input:focus,
+.cf-requests-toolbar select:focus {
+  outline: 2px solid #5eead4;
+  outline-offset: 1px;
+}
+
+.cf-requests-toolbar {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.cf-requests-toolbar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cf-requests-table-scroll {
+  overflow-x: auto;
+}
+
+.cf-requests-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.cf-requests-table th,
+.cf-requests-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.cf-requests-table th {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cf-requests-table td {
+  color: #334155;
+  font-size: 14px;
+}
+
+.cf-request-status {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cf-request-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.cf-request-status.scheduled {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.cf-request-status.completed {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.cf-request-status.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.cf-requests-empty {
+  text-align: center;
+}
+
+.cf-requests-error {
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.cf-requests-note {
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .cf-requests-stats,
+  .cf-requests-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-requests-toolbar {
+    flex-direction: column;
+  }
+}
