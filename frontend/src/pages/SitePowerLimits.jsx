@@ -156,7 +156,7 @@ export default function SitePowerLimits() {
 
                 <div>
                   <span>Available Power</span>
-                  <strong>{available} kW</strong>
+                  <strong>{available.toFixed(1)} kW</strong>
                 </div>
               </div>
 

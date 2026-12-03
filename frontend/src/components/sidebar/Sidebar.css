@@ -2,9 +2,14 @@
 .cf-sidebar {
   width: 240px;
   min-height: calc(100vh - 76px);
+  height: calc(100vh - 76px);
   flex-shrink: 0;
+  align-self: flex-start;
+  position: sticky;
+  top: 76px;
   background: #192537;
   padding: 28px 14px;
+  overflow-y: auto;
 }
 
 .cf-sidebar-title {
@@ -56,6 +61,7 @@
     top: 76px;
     bottom: 0;
     left: 0;
+    height: auto;
     min-height: 0;
     z-index: 110;
     transform: translateX(-100%);
