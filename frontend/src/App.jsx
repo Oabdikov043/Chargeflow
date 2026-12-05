@@ -13,6 +13,7 @@ import SitePowerLimits from "./pages/SitePowerLimits";
 import Requests from "./pages/Request";
 import Sessions from "./pages/Sessions";
 import Dashboard from "./pages/Dashboard";
+import Simulation from "./pages/Simulation";
 
 function Page({ title }) {
   return (
@@ -37,7 +38,7 @@ export default function App() {
           <Route path="chargers" element={<Chargers />} />
           <Route path="requests" element={<Requests />} />
           <Route path="sessions" element={<Sessions />} />
-          <Route path="simulation" element={<Page title="Simulation" />} />
+          <Route path="simulation" element={<Simulation />} />
           <Route path="reports" element={<Page title="Reports" />} />
           <Route path="profile" element={<Profile />} />
           <Route path="sites" element={<SitePowerLimits />} />
