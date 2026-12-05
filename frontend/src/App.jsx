@@ -12,6 +12,7 @@ import Chargers from "./pages/Chargers";
 import SitePowerLimits from "./pages/SitePowerLimits";
 import Requests from "./pages/Request";
 import Sessions from "./pages/Sessions";
+import Dashboard from "./pages/Dashboard";
 
 function Page({ title }) {
   return (
@@ -32,7 +33,7 @@ export default function App() {
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<MainLayout />}>
-          <Route index element={<Page title="Dashboard" />} />
+          <Route index element={<Dashboard />} />
           <Route path="chargers" element={<Chargers />} />
           <Route path="requests" element={<Requests />} />
           <Route path="sessions" element={<Sessions />} />
