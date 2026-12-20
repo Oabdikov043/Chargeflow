@@ -104,6 +104,6 @@ submitted ──accept──▶ accepted ──start──▶ in_progress ──
 
 ## Frontend
 
-`frontend/src/services/chargeflowApi.js` – чете JWT от `localStorage["chargeflow_token"]`.
-`VITE_API_URL=http://localhost:5000/api`. Свързани екрани: Requests, Sessions, Reports, Dashboard.
-Login страницата трябва след успешен вход да извика `saveToken(token)` от същия файл.
+`frontend/src/services/chargeflowApi.js` – готови функции за всички endpoint-и от този модул (заявки, сесии, план, предупреждения, отчети, събития).
+Ползва същия JWT като Login-а: `sessionStorage["chargeflow_token"]`, и `VITE_API_URL=http://localhost:5000/api`.
+Екраните Requests, Sessions, Reports и Dashboard не са променени в този branch – собствениците им ги свързват с тези функции.
