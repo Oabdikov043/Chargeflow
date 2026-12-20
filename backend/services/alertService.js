@@ -3,6 +3,7 @@
 // (OCPP gateway, симулатор) чрез POST /api/alerts.
 
 const pool = require('../config/db');
+const { logEvent } = require('./eventService');
 
 const ALERT_CODES = Object.freeze({
   REQUEST_INFEASIBLE: { severity: 'critical', text: 'Заявката не може да бъде изпълнена до крайния срок.' },
@@ -41,7 +42,17 @@ async function raiseAlert(alert, db = pool) {
       alert.dedupe_key || null,
     ]
   );
-  return result.rows[0] || null;
+  const created = result.rows[0] || null;
+  if (created) {
+    await logEvent({
+      event_type: 'ALERT_RAISED',
+      request_id: created.request_id,
+      session_id: created.session_id,
+      charge_point_id: created.charge_point_id,
+      payload: { alert_id: created.id, code: created.code, severity: created.severity },
+    }, db);
+  }
+  return created;
 }
 
 module.exports = { ALERT_CODES, raiseAlert };

@@ -79,6 +79,16 @@ submitted ──accept──▶ accepted ──start──▶ in_progress ──
 Кодове: `REQUEST_INFEASIBLE`, `REQUEST_PARTIAL`, `POINT_UNAVAILABLE`, `SESSION_INTERRUPTED`, `PLANNER_INVALID_PLAN`, `PLANNER_ERROR`, `OCPP_DISCONNECTED`, `OCPP_PROFILE_REJECTED`, `OCPP_TIMEOUT`, `CUSTOM`.
 Без дубликати: едно непрочетено предупреждение на `dedupe_key` (частичен уникален индекс).
 
+### Дневник на събитията (история на мониторинга)
+
+| Метод | Път | Роля |
+|---|---|---|
+| GET | `/api/events?type=A,B&request_id=&session_id=&charge_point_id=&limit=50` | operator, tech_admin (limit ≤ 500) |
+| GET | `/api/events/types` | operator, tech_admin |
+
+Таблица `events` (append-only). Типове: `REQUEST_CREATED`, `REQUEST_STATUS_CHANGED`, `SESSION_PROGRESS`, `PLAN_RECOMPUTED`, `PLAN_REJECTED`, `ALERT_RAISED`, `POINT_STATUS_CHANGED`, `POINT_LIMIT_CHANGED`.
+Промените по колонките се записват от тригер в базата (`trg_charge_point_events`), затова не се пипа модулът на Маско.
+
 ## CF-18: енергия и разходи
 
 | Метод | Път | Роля |
@@ -89,6 +99,7 @@ submitted ──accept──▶ accepted ──start──▶ in_progress ──
 - Енергия: `E = Σ p(t) · 0,25 h` (`services/energy.js`).
 - Разход: `kWh × тарифа`, закръглен до 0,01. Тарифата се фиксира в сесията при старт → старите отчети не се променят.
 - Използван капацитет: `Σ доставено / Σ (лимит на точката × продължителност)`.
+- Мощност (`power` в отчета): планиран пик и средна мощност (от последния план), измерен пик и средна мощност (от `SESSION_PROGRESS` събитията), средна мощност на зареждане (kWh / часове, ограничена до лимита на колонката) и пик по колонки.
 - Без плащания и фактуриране (FR-47).
 
 ## Frontend

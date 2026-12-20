@@ -2,7 +2,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const { authenticate, authorize } = require('../middleware/auth');
-const { summarizeSessions, energyCost, round } = require('../services/energy');
+const { summarizeSessions, energyCost, round, powerStats } = require('../services/energy');
 
 const router = express.Router();
 router.use(authenticate);
@@ -105,7 +105,31 @@ router.get('/summary', authorize('operator', 'tech_admin'), async (req, res, nex
       'SELECT status, COUNT(*)::int AS count FROM charging_requests GROUP BY status'
     )).rows.reduce((acc, r) => ({ ...acc, [r.status]: r.count }), {});
 
+    // CF-18: мощност – текущата версия на плана + отчетени стойности от сесиите
+    const pointFilter = req.query.charge_point_id ? Number(req.query.charge_point_id) : null;
+    const site = (await pool.query('SELECT max_total_power_kw, building_reserve_kw FROM site_settings WHERE id = 1')).rows[0];
+    const allocations = (await pool.query(
+      `SELECT a.slot_start, a.charge_point_id, cp.code AS charge_point_code, a.power_kw
+       FROM plan_allocations a JOIN charge_points cp ON cp.id = a.charge_point_id
+       WHERE a.plan_id = (SELECT id FROM plans ORDER BY version DESC LIMIT 1)
+         AND ($1::int IS NULL OR a.charge_point_id = $1)`,
+      [pointFilter]
+    )).rows.map((a) => ({ ...a, slot_start: a.slot_start.toISOString() }));
+    const sessionIds = sessions.map((s) => s.id);
+    const measurements = sessionIds.length ? (await pool.query(
+      `SELECT (payload->>'power_kw')::numeric AS power_kw FROM events
+       WHERE event_type = 'SESSION_PROGRESS' AND session_id = ANY($1) AND payload->>'power_kw' IS NOT NULL`,
+      [sessionIds]
+    )).rows : [];
+    const power = powerStats({
+      allocations,
+      measurements,
+      sessions,
+      siteLimitKw: site ? Number(site.max_total_power_kw) - Number(site.building_reserve_kw) : 0,
+    });
+
     res.json({
+      power,
       filters: { from: req.query.from || null, to: req.query.to || null, charge_point_id: req.query.charge_point_id ? Number(req.query.charge_point_id) : null },
       tariff: tariff ? { price_per_kwh: Number(tariff.price_per_kwh), currency: tariff.currency } : null,
       ...summary,

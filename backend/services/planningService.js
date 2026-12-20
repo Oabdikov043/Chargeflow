@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const pool = require('../config/db');
 const { getPlanningEngine } = require('./planningEngine');
 const { raiseAlert } = require('./alertService');
+const { logEvent } = require('./eventService');
 const { ACTIVE_STATUSES } = require('./requestStateMachine');
 
 const SLOT_MINUTES = 15;
@@ -141,6 +142,11 @@ async function recompute({ trigger, actorId = null, now = new Date() }) {
     const violations = validatePlan(snapshot, result);
     if (violations.length) {
       await client.query('ROLLBACK');
+      await logEvent({
+        event_type: 'PLAN_REJECTED',
+        actor_id: actorId,
+        payload: { engine: engine.name || 'unknown', trigger, violations: violations.slice(0, 5) },
+      });
       await raiseAlert({
         code: 'PLANNER_INVALID_PLAN',
         message: `Планът от ${engine.name || 'engine'} е отхвърлен: ${violations.slice(0, 3).join(' ')}`,
@@ -206,6 +212,11 @@ async function recompute({ trigger, actorId = null, now = new Date() }) {
       }
     }
 
+    await logEvent({
+      event_type: 'PLAN_RECOMPUTED',
+      actor_id: actorId,
+      payload: { version, engine: plan.engine, trigger, metrics: result.metrics || {} },
+    }, client);
     await client.query('COMMIT');
     return {
       ok: true,

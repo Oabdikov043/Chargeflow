@@ -134,3 +134,41 @@ CREATE TABLE IF NOT EXISTS tariff_settings (
 INSERT INTO tariff_settings (id, price_per_kwh, currency)
 VALUES (1, 0.30, 'EUR')
 ON CONFLICT (id) DO NOTHING;
+
+-- CF-17: общ дневник на събитията (история на мониторинга, NFR-07). Само добавяне, без промяна.
+CREATE TABLE IF NOT EXISTS events (
+    id BIGSERIAL PRIMARY KEY,
+    event_type VARCHAR(50) NOT NULL,
+    request_id INTEGER REFERENCES charging_requests(id) ON DELETE CASCADE,
+    session_id INTEGER REFERENCES charging_sessions(id) ON DELETE CASCADE,
+    charge_point_id INTEGER REFERENCES charge_points(id) ON DELETE CASCADE,
+    actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_events_type ON events(event_type);
+CREATE INDEX IF NOT EXISTS idx_events_point ON events(charge_point_id);
+
+-- Промените по колонките идват и от модула на Маско (PATCH /api/charge-points/:id/status,
+-- /api/power/...). Тригерът ги записва, без да се пипа неговият код.
+CREATE OR REPLACE FUNCTION log_charge_point_change() RETURNS trigger AS $$
+BEGIN
+    IF NEW.status IS DISTINCT FROM OLD.status THEN
+        INSERT INTO events (event_type, charge_point_id, payload)
+        VALUES ('POINT_STATUS_CHANGED', NEW.id,
+                jsonb_build_object('code', NEW.code, 'from', OLD.status, 'to', NEW.status));
+    END IF;
+    IF NEW.current_limit_kw IS DISTINCT FROM OLD.current_limit_kw THEN
+        INSERT INTO events (event_type, charge_point_id, payload)
+        VALUES ('POINT_LIMIT_CHANGED', NEW.id,
+                jsonb_build_object('code', NEW.code, 'from_kw', OLD.current_limit_kw, 'to_kw', NEW.current_limit_kw));
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_charge_point_events ON charge_points;
+CREATE TRIGGER trg_charge_point_events
+    AFTER UPDATE ON charge_points
+    FOR EACH ROW EXECUTE FUNCTION log_charge_point_change();

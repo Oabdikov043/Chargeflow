@@ -70,6 +70,7 @@ test.after(async () => {
   await pool.query('DELETE FROM plan_allocations WHERE charge_point_id = ANY($1)', [pointIds]);
   await pool.query('DELETE FROM charging_requests WHERE client_id = ANY($1)', [ids]);
   await pool.query('DELETE FROM charge_points WHERE id = ANY($1)', [pointIds]);
+  await pool.query('DELETE FROM events WHERE actor_id = ANY($1)', [ids]);
   await pool.query('DELETE FROM users WHERE id = ANY($1)', [ids]);
   if (server) await new Promise((resolve) => server.close(resolve));
   await pool.end();
@@ -291,6 +292,45 @@ test('CF-09: план от engine, който нарушава лимитите,
     setPlanningEngine(null);
   }
   const ok = await api('/api/plans/recompute', { token: users.operator.token, method: 'POST' });
-  assert.equal(ok.status, 200);
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.plan.engine, 'baseline-edf-v1');
+});
+
+test('CF-17: дневник на събитията – заявки, статуси, план, колонки', async () => {
+  const op = users.operator.token;
+  const created = await createRequest(users.clientA.token, { charge_point_id: points.p1, energy_kwh: 2, start_at: inHours(40), deadline_at: inHours(41) });
+  assert.equal(created.status, 201);
+  const id = created.body.request.id;
+  await api(`/api/requests/${id}/reject`, { token: op, method: 'POST', body: { reason: 'тест' } });
+
+  const events = await api(`/api/events?request_id=${id}`, { token: op });
+  assert.equal(events.status, 200);
+  const types = events.body.map((e) => e.event_type);
+  assert.ok(types.includes('REQUEST_CREATED'));
+  const change = events.body.find((e) => e.event_type === 'REQUEST_STATUS_CHANGED');
+  assert.deepEqual([change.payload.from, change.payload.to], ['submitted', 'rejected']);
+  assert.equal(change.actor_name, 'Test operator');
+
+  const plans = await api('/api/events?type=PLAN_RECOMPUTED&limit=1', { token: op });
+  assert.equal(plans.body[0].event_type, 'PLAN_RECOMPUTED');
+  assert.ok(Number.isInteger(plans.body[0].payload.version));
+
+  // Тригерът записва промяна на колонка, направена от модула на Маско
+  const changed = await api(`/api/charge-points/${points.broken}/status`, { token: op, method: 'PATCH', body: { status: 'offline' } });
+  assert.equal(changed.status, 200);
+  const pointEvents = await api(`/api/events?charge_point_id=${points.broken}&type=POINT_STATUS_CHANGED`, { token: op });
+  assert.deepEqual([pointEvents.body[0].payload.from, pointEvents.body[0].payload.to], ['faulted', 'offline']);
+
+  assert.equal((await api('/api/events', { token: users.clientA.token })).status, 403);
+  assert.equal((await api('/api/events?type=NOPE', { token: op })).status, 400);
+});
+
+test('CF-18: отчетът съдържа статистика за мощността', async () => {
+  const report = await api('/api/reports/summary', { token: users.operator.token });
+  assert.equal(report.status, 200);
+  const p = report.body.power;
+  assert.ok(p);
+  assert.ok(p.planned_peak_kw <= p.site_limit_kw + 0.001, 'пиковата планирана мощност не минава лимита');
+  assert.ok(Array.isArray(p.by_point));
+  for (const point of p.by_point) assert.ok(point.peak_kw <= 11 + 0.001);
 });

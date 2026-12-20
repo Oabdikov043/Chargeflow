@@ -13,6 +13,7 @@ const sessionsRoutes = require('./routes/sessions');
 const plansRoutes = require('./routes/plans');
 const alertsRoutes = require('./routes/alerts');
 const reportsRoutes = require('./routes/reports');
+const eventsRoutes = require('./routes/events');
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.use('/api/sessions', sessionsRoutes);
 app.use('/api/plans', plansRoutes);
 app.use('/api/alerts', alertsRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/events', eventsRoutes);
 
 // 404 за несъществуващи маршрути
 app.use((req, res) => {

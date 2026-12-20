@@ -8,6 +8,7 @@ const {
   ACTIVE_STATUSES, REQUEST_SELECT, formatRequest, isStaff, findRequest, transitionRequest, sendKnownError,
 } = require('../services/requestService');
 const { recomputeSafely } = require('../services/planningService');
+const { logEvent } = require('../services/eventService');
 
 const router = express.Router();
 router.use(authenticate);
@@ -194,6 +195,13 @@ router.post('/', async (req, res, next) => {
        VALUES ($1, NULL, 'submitted', $2, 'Нова заявка')`,
       [requestId, req.user.id]
     );
+    await logEvent({
+      event_type: 'REQUEST_CREATED',
+      request_id: requestId,
+      charge_point_id: point.id,
+      actor_id: req.user.id,
+      payload: { energy_kwh: value.energy_kwh, start_at: value.start_at, deadline_at: value.deadline_at },
+    }, client);
     await client.query('COMMIT');
   } catch (err) {
     if (client) {

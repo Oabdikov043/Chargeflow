@@ -2,6 +2,7 @@
 // (RequestService.transition от архитектурата, т. 4.1.1).
 
 const { assertTransition, ACTIVE_STATUSES } = require('./requestStateMachine');
+const { logEvent } = require('./eventService');
 
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 
@@ -76,6 +77,13 @@ async function transitionRequest(client, requestId, toStatus, actorId, reason, e
      VALUES ($1,$2,$3,$4,$5)`,
     [requestId, row.status, toStatus, actorId, reason ? String(reason).slice(0, 255) : null]
   );
+  await logEvent({
+    event_type: 'REQUEST_STATUS_CHANGED',
+    request_id: requestId,
+    charge_point_id: row.charge_point_id,
+    actor_id: actorId,
+    payload: { from: row.status, to: toStatus, reason: reason || null },
+  }, client);
   return { previous: row.status, row };
 }
 

@@ -6,6 +6,7 @@ const { transitionRequest, sendKnownError, isStaff } = require('../services/requ
 const { recomputeSafely } = require('../services/planningService');
 const { raiseAlert } = require('../services/alertService');
 const { energyCost } = require('../services/energy');
+const { logEvent } = require('../services/eventService');
 
 const router = express.Router();
 router.use(authenticate);
@@ -131,6 +132,14 @@ router.patch('/:id/progress', authorize('operator', 'tech_admin'), async (req, r
       `UPDATE charging_sessions SET delivered_kwh=$1, current_power_kw=COALESCE($2, current_power_kw), updated_at=NOW() WHERE id=$3`,
       [delivered, hasPower ? power : null, id]
     );
+    await logEvent({
+      event_type: 'SESSION_PROGRESS',
+      session_id: id,
+      request_id: row.request_id,
+      charge_point_id: row.charge_point_id,
+      actor_id: req.user.id,
+      payload: { delivered_kwh: delivered, power_kw: hasPower ? power : null },
+    }, client);
     await client.query('COMMIT');
     const updated = (await pool.query(`${SESSION_SELECT} WHERE s.id = $1`, [id])).rows[0];
     return res.json(formatSession(updated));
