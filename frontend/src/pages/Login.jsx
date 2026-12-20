@@ -1,16 +1,21 @@
 
 import React, { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import "./Login.css";
 
 export default function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const newErrors = {};
@@ -33,8 +38,16 @@ export default function Login() {
       return;
     }
 
-    // TODO: Connect with backend authentication API.
-    setMessage("Form is valid. Authentication API is not connected yet.");
+    setIsSubmitting(true);
+
+    try {
+      await login(email.trim(), password);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(error.message || "Login failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -60,13 +73,18 @@ export default function Login() {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                setErrors((prev) => ({ ...prev, email: "" }));
+                setErrors((prev) => ({
+                  ...prev,
+                  email: "",
+                }));
                 setMessage("");
               }}
             />
 
             {errors.email && (
-              <span className="login-error">{errors.email}</span>
+              <span className="login-error">
+                {errors.email}
+              </span>
             )}
           </div>
 
@@ -82,7 +100,10 @@ export default function Login() {
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  setErrors((prev) => ({ ...prev, password: "" }));
+                  setErrors((prev) => ({
+                    ...prev,
+                    password: "",
+                  }));
                   setMessage("");
                 }}
               />
@@ -90,33 +111,50 @@ export default function Login() {
               <button
                 type="button"
                 className="login-toggle-password"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() =>
+                  setShowPassword(!showPassword)
+                }
+                aria-label={
+                  showPassword
+                    ? "Hide password"
+                    : "Show password"
+                }
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
 
             {errors.password && (
-              <span className="login-error">{errors.password}</span>
+              <span className="login-error">
+                {errors.password}
+              </span>
             )}
           </div>
 
           {message && (
-            <p className="login-info" role="status">{message}</p>
+            <p className="login-info" role="alert">
+              {message}
+            </p>
           )}
 
-          <button type="submit" className="login-submit">
-            Sign In
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Signing In..." : "Sign In"}
           </button>
         </form>
 
         <div className="login-footer">
-     <p>   Don't have an account?{" "}
-       <Link to="/register" className="auth-link">Create an account</Link>
-     </p>
-  <span>ChargeFlow Management System</span>
-</div>
+          <p>
+            Don't have an account?{" "}
+            <Link to="/register" className="auth-link">
+              Create an account
+            </Link>
+          </p>
+          <span>ChargeFlow Management System</span>
+        </div>
       </div>
     </div>
   );

@@ -1,37 +1,8 @@
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import "./Chargers.css";
-
-const initialChargers = [
-  {
-    id: 1,
-    name: "Charger AC-01",
-    location: "Sofia - Center",
-    power: 22,
-    status: "Available",
-  },
-  {
-    id: 2,
-    name: "Charger DC-01",
-    location: "Sofia - South",
-    power: 50,
-    status: "Charging",
-  },
-  {
-    id: 3,
-    name: "Charger AC-02",
-    location: "Sofia - North",
-    power: 11,
-    status: "Available",
-  },
-  {
-    id: 4,
-    name: "Charger DC-02",
-    location: "Sofia - West",
-    power: 150,
-    status: "Faulted",
-  },
-];
 
 const emptyForm = {
   name: "",
@@ -39,14 +10,62 @@ const emptyForm = {
   power: "",
 };
 
+const statusLabels = {
+  available: "Available",
+  charging: "Charging",
+  faulted: "Faulted",
+  offline: "Offline",
+};
+
+function normalizeCharger(point) {
+  return {
+    id: point.id,
+    name: point.code,
+    location: point.location,
+    power: Number(point.max_power_kw),
+    currentLimit: Number(point.current_limit_kw),
+    connectorType: point.connector_type || "Type 2",
+    status: String(point.status || "offline").toLowerCase(),
+  };
+}
+
 export default function Chargers() {
-  const [chargers, setChargers] = useState(initialChargers);
+  const { user } = useAuth();
+  const canManage = user?.role === "tech_admin";
+
+  const [chargers, setChargers] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+
   const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const loadChargers = useCallback(async () => {
+    try {
+      setPageError("");
+
+      const data = await apiRequest("/charge-points");
+
+      if (!Array.isArray(data)) {
+        throw new Error("Unexpected charger response.");
+      }
+
+      setChargers(data.map(normalizeCharger));
+    } catch (err) {
+      setPageError(err.message || "Failed to load chargers.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadChargers();
+  }, [loadChargers]);
 
   const filteredChargers = chargers.filter((charger) => {
     const matchesSearch =
@@ -69,6 +88,8 @@ export default function Chargers() {
   }
 
   function handleAdd() {
+    if (!canManage) return;
+
     setForm(emptyForm);
     setEditingId(null);
     setError("");
@@ -76,6 +97,8 @@ export default function Chargers() {
   }
 
   function handleEdit(charger) {
+    if (!canManage) return;
+
     setForm({
       name: charger.name,
       location: charger.location,
@@ -98,8 +121,10 @@ export default function Chargers() {
     setError("");
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+
+    if (!canManage || isSaving) return;
 
     const name = form.name.trim();
     const location = form.location.trim();
@@ -116,62 +141,58 @@ export default function Chargers() {
       return;
     }
 
-    if (editingId !== null) {
-      // Update existing charger
-      setChargers((prev) =>
-        prev.map((charger) =>
-          charger.id === editingId
-            ? {
-                ...charger,
-                name,
-                location,
-                power,
-              }
-            : charger
-        )
-      );
-    } else {
-      // Create new charger
-      const newCharger = {
-        id: crypto.randomUUID(),
-        name,
-        location,
-        power,
-        status: "Available",
-      };
-
-      setChargers((prev) => [...prev, newCharger]);
-    }
-
-    resetForm();
-  }
-
-  function handleDelete(charger) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${charger.name}?`
+    const existing = chargers.find(
+      (charger) => charger.id === editingId
     );
 
-    if (!confirmed) {
-      return;
-    }
+    // Keep the existing current power limit when editing,
+    // unless the new maximum requires it to be lowered.
+    const currentLimit = existing
+      ? Math.min(existing.currentLimit, power)
+      : power;
 
-    setChargers((prev) =>
-      prev.filter((item) => item.id !== charger.id)
-    );
+    const payload = {
+      code: name,
+      location,
+      connector_type: existing?.connectorType || "Type 2",
+      max_power_kw: power,
+      current_limit_kw: currentLimit,
+      status: existing?.status || "available",
+    };
 
-    if (editingId === charger.id) {
+    setIsSaving(true);
+    setError("");
+
+    try {
+      if (editingId !== null) {
+        await apiRequest(`/charge-points/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiRequest("/charge-points", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
+
+      await loadChargers();
       resetForm();
+    } catch (err) {
+      setError(err.message || "Failed to save charger.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
   const totalChargers = chargers.length;
 
   const availableChargers = chargers.filter(
-    (charger) => charger.status === "Available"
+    (charger) => charger.status === "available"
   ).length;
 
   const chargingChargers = chargers.filter(
-    (charger) => charger.status === "Charging"
+    (charger) => charger.status === "charging"
   ).length;
 
   return (
@@ -182,13 +203,16 @@ export default function Chargers() {
           <p>Manage your charging infrastructure</p>
         </div>
 
-        <button
-          type="button"
-          className="primary-btn"
-          onClick={showForm ? resetForm : handleAdd}
-        >
-          {showForm ? "Cancel" : "+ Add Charger"}
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={showForm ? resetForm : handleAdd}
+            disabled={isSaving}
+          >
+            {showForm ? "Cancel" : "+ Add Charger"}
+          </button>
+        )}
       </div>
 
       <div className="chargers-stats">
@@ -208,7 +232,17 @@ export default function Chargers() {
         </div>
       </div>
 
-      {showForm && (
+      {pageError && (
+        <p className="charger-form-error" role="alert">
+          {pageError}
+          {" "}
+          <button type="button" onClick={loadChargers}>
+            Retry
+          </button>
+        </p>
+      )}
+
+      {showForm && canManage && (
         <form
           className="charger-form"
           onSubmit={handleSubmit}
@@ -219,17 +253,22 @@ export default function Chargers() {
               : "Add New Charger"}
           </h2>
 
-          <label htmlFor="charger-name">Charger Name</label>
+          <label htmlFor="charger-name">
+            Charger Code
+          </label>
           <input
             id="charger-name"
             name="name"
-            placeholder="Charger name"
+            placeholder="e.g. AC-06"
             value={form.name}
             onChange={handleChange}
             required
+            disabled={isSaving}
           />
 
-          <label htmlFor="charger-location">Location</label>
+          <label htmlFor="charger-location">
+            Location
+          </label>
           <input
             id="charger-location"
             name="location"
@@ -237,6 +276,7 @@ export default function Chargers() {
             value={form.location}
             onChange={handleChange}
             required
+            disabled={isSaving}
           />
 
           <label htmlFor="charger-power">
@@ -252,6 +292,7 @@ export default function Chargers() {
             value={form.power}
             onChange={handleChange}
             required
+            disabled={isSaving}
           />
 
           {error && (
@@ -260,10 +301,16 @@ export default function Chargers() {
             </p>
           )}
 
-          <button type="submit" className="primary-btn">
-            {editingId !== null
-              ? "Save Changes"
-              : "Save Charger"}
+          <button
+            type="submit"
+            className="primary-btn"
+            disabled={isSaving}
+          >
+            {isSaving
+              ? "Saving..."
+              : editingId !== null
+                ? "Save Changes"
+                : "Save Charger"}
           </button>
         </form>
       )}
@@ -282,9 +329,10 @@ export default function Chargers() {
             onChange={(e) => setStatusFilter(e.target.value)}
           >
             <option value="All">All Statuses</option>
-            <option value="Available">Available</option>
-            <option value="Charging">Charging</option>
-            <option value="Faulted">Faulted</option>
+            <option value="available">Available</option>
+            <option value="charging">Charging</option>
+            <option value="faulted">Faulted</option>
+            <option value="offline">Offline</option>
           </select>
         </div>
 
@@ -296,50 +344,59 @@ export default function Chargers() {
                 <th>Location</th>
                 <th>Max Power</th>
                 <th>Status</th>
-                <th>Actions</th>
+                {canManage && <th>Actions</th>}
               </tr>
             </thead>
 
             <tbody>
-              {filteredChargers.map((charger) => (
-                <tr key={charger.id}>
-                  <td>{charger.name}</td>
-                  <td>{charger.location}</td>
-                  <td>{charger.power} kW</td>
-                  <td>
-                    <span
-                      className={`status-badge ${charger.status.toLowerCase()}`}
-                    >
-                      {charger.status}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="charger-actions">
-                      <button
-                        type="button"
-                        className="charger-action-btn charger-edit-btn"
-                        onClick={() => handleEdit(charger)}
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        className="charger-action-btn charger-delete-btn"
-                        onClick={() => handleDelete(charger)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredChargers.length === 0 && (
+              {isLoading ? (
                 <tr>
-                  <td colSpan="5">No chargers found.</td>
+                  <td colSpan={canManage ? 5 : 4}>
+                    Loading charging stations...
+                  </td>
                 </tr>
+              ) : (
+                <>
+                  {filteredChargers.map((charger) => (
+                    <tr key={charger.id}>
+                      <td>{charger.name}</td>
+                      <td>{charger.location}</td>
+                      <td>{charger.power} kW</td>
+                      <td>
+                        <span
+                          className={`status-badge ${charger.status}`}
+                        >
+                          {statusLabels[charger.status] ||
+                            charger.status}
+                        </span>
+                      </td>
+
+                      {canManage && (
+                        <td>
+                          <div className="charger-actions">
+                            <button
+                              type="button"
+                              className="charger-action-btn charger-edit-btn"
+                              onClick={() => handleEdit(charger)}
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+
+                  {filteredChargers.length === 0 && (
+                    <tr>
+                      <td colSpan={canManage ? 5 : 4}>
+                        {pageError
+                          ? "Unable to load chargers."
+                          : "No chargers found."}
+                      </td>
+                    </tr>
+                  )}
+                </>
               )}
             </tbody>
           </table>
@@ -347,7 +404,10 @@ export default function Chargers() {
       </div>
 
       <p className="demo-notice">
-        Demo data – changes are not saved to the backend.
+        Charging stations are loaded from the ChargeFlow
+        backend.
+        {!canManage &&
+          " Charger management requires the tech_admin role."}
       </p>
     </div>
   );
