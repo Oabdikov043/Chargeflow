@@ -7,6 +7,12 @@ const usersRoutes = require('./routes/users');
 const siteRoutes = require('./routes/site');
 const chargePointsRoutes = require('./routes/chargePoints');
 const powerRoutes = require('./routes/power');
+// Модул „Заявки и сесии“ (Виктор – CF-07/08/09/17/18)
+const requestsRoutes = require('./routes/requests');
+const sessionsRoutes = require('./routes/sessions');
+const plansRoutes = require('./routes/plans');
+const alertsRoutes = require('./routes/alerts');
+const reportsRoutes = require('./routes/reports');
 
 const app = express();
 
@@ -29,6 +35,11 @@ app.use('/api/users', usersRoutes);
 app.use('/api/site', siteRoutes);
 app.use('/api/charge-points', chargePointsRoutes);
 app.use('/api/power', powerRoutes);
+app.use('/api/requests', requestsRoutes);
+app.use('/api/sessions', sessionsRoutes);
+app.use('/api/plans', plansRoutes);
+app.use('/api/alerts', alertsRoutes);
+app.use('/api/reports', reportsRoutes);
 
 // 404 за несъществуващи маршрути
 app.use((req, res) => {
