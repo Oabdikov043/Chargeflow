@@ -30,10 +30,13 @@ async function api(path, { token, method = 'GET', body } = {}) {
 
 async function makeUser(key, role) {
   const email = `viktor-${key}-${RUN}@example.com`;
-  const reg = await api('/api/auth/register', { method: 'POST', body: { name: `Test ${key}`, email, password: 'TestPassword123!' } });
+  const password = 'TestPassword123!';
+  const reg = await api('/api/auth/register', { method: 'POST', body: { name: `Test ${key}`, email, password } });
   assert.equal(reg.status, 201);
   if (role !== 'client') await pool.query('UPDATE users SET role=$1 WHERE id=$2', [role, reg.body.user.id]);
-  users[key] = { id: reg.body.user.id, token: reg.body.token };
+  const login = role === 'client' ? reg : await api('/api/auth/login', { method: 'POST', body: { email, password } });
+  assert.equal(login.status, role === 'client' ? 201 : 200);
+  users[key] = { id: reg.body.user.id, token: login.body.token };
 }
 
 async function makePoint(key, status = 'available') {
