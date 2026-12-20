@@ -1,303 +1,61 @@
-
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./Request.css";
+import { ChargeFlowApi, isStaff } from "../services/chargeflowApi";
+import { useAuth } from "../context/AuthContext";
 
-const chargerOptions = [
-  "Charger AC-01",
-  "Charger DC-01",
-  "Charger AC-02",
-  "Charger DC-02",
-];
-
-const initialRequests = [
-  {
-    id: "REQ-001",
-    charger: "Charger AC-01",
-    energyKwh: 18,
-    deadline: new Date(
-      Date.now() + 6 * 60 * 60 * 1000
-    ).toISOString(),
-    status: "Pending",
-  },
-  {
-    id: "REQ-002",
-    charger: "Charger DC-01",
-    energyKwh: 35,
-    deadline: new Date(
-      Date.now() + 10 * 60 * 60 * 1000
-    ).toISOString(),
-    status: "Scheduled",
-  },
-];
-
-const emptyForm = {
-  charger: "",
-  energyKwh: "",
-  deadline: "",
-};
+const emptyForm = { charger: "", energyKwh: "", deadline: "" };
+const statusNames = { submitted: "Pending", accepted: "Scheduled", in_progress: "Charging", completed: "Completed", cancelled: "Cancelled", rejected: "Rejected", interrupted: "Interrupted" };
 
 export default function Requests() {
-  const [requests, setRequests] = useState(initialRequests);
+  const { user } = useAuth();
+  const staff = isStaff(user);
+  const [requests, setRequests] = useState([]);
+  const [chargers, setChargers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const pendingCount = requests.filter(
-    (r) => r.status === "Pending"
-  ).length;
+  const load = useCallback(async () => {
+    try {
+      const [requestRows, pointRows] = await Promise.all([ChargeFlowApi.requests(), ChargeFlowApi.chargePoints()]);
+      setRequests(requestRows);
+      setChargers(pointRows);
+      setError("");
+    } catch (err) { setError(err.message); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const scheduledCount = requests.filter(
-    (r) => r.status === "Scheduled"
-  ).length;
+  const filtered = useMemo(() => requests.filter((r) => {
+    const text = `${r.id} ${r.charge_point_code || ""}`.toLowerCase();
+    return text.includes(search.toLowerCase()) && (statusFilter === "All" || statusNames[r.status] === statusFilter);
+  }), [requests, search, statusFilter]);
+  const pending = requests.filter((r) => r.status === "submitted").length;
+  const scheduled = requests.filter((r) => ["accepted", "in_progress"].includes(r.status)).length;
 
-  const filteredRequests = requests.filter((request) => {
-    const matchesSearch =
-      `${request.id} ${request.charger}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-    const matchesStatus =
-      statusFilter === "All" ||
-      request.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
-
-  function handleChange(event) {
-    const { name, value } = event.target;
-
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setError("");
+  async function submit(event) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      await ChargeFlowApi.createRequest({ charge_point_id: Number(form.charger), energy_kwh: Number(form.energyKwh), deadline_at: new Date(form.deadline).toISOString() });
+      setForm(emptyForm); setShowForm(false); await load();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
-
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    const energy = Number(form.energyKwh);
-    const deadline = new Date(form.deadline);
-
-    if (!chargerOptions.includes(form.charger)) {
-      setError("Please select a valid charger.");
-      return;
-    }
-
-    if (
-      !form.energyKwh ||
-      !Number.isFinite(energy) ||
-      energy <= 0
-    ) {
-      setError("Energy must be greater than 0.");
-      return;
-    }
-
-    if (
-      !form.deadline ||
-      !Number.isFinite(deadline.getTime()) ||
-      deadline.getTime() <= Date.now()
-    ) {
-      setError("Deadline must be in the future.");
-      return;
-    }
-
-    const newRequest = {
-      id: `REQ-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-      charger: form.charger,
-      energyKwh: energy,
-      deadline: deadline.toISOString(),
-      status: "Pending",
-    };
-
-    setRequests((prev) => [newRequest, ...prev]);
-    setForm(emptyForm);
-    setError("");
-    setShowForm(false);
+  async function transition(action, id, ...args) {
+    setBusy(true); setError("");
+    try { await action(id, ...args); await load(); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
+  const date = (value) => new Date(value).toLocaleString("bg-BG", { dateStyle: "short", timeStyle: "short" });
 
-  function formatDeadline(date) {
-    return new Date(date).toLocaleString("bg-BG", {
-      dateStyle: "short",
-      timeStyle: "short",
-    });
-  }
-
-  return (
-    <section className="cf-requests-page">
-      <div className="cf-requests-heading">
-        <div>
-          <h1>Charging Requests</h1>
-          <p>Manage and monitor charging requests</p>
-        </div>
-
-        <button
-          type="button"
-          className="cf-requests-primary"
-          onClick={() => {
-            setShowForm((prev) => !prev);
-            setError("");
-          }}
-        >
-          {showForm ? "Cancel" : "+ New Request"}
-        </button>
-      </div>
-
-      <div className="cf-requests-stats">
-        <div className="cf-requests-stat">
-          <span>Total Requests</span>
-          <strong>{requests.length}</strong>
-        </div>
-
-        <div className="cf-requests-stat">
-          <span>Pending</span>
-          <strong>{pendingCount}</strong>
-        </div>
-
-        <div className="cf-requests-stat">
-          <span>Scheduled</span>
-          <strong>{scheduledCount}</strong>
-        </div>
-      </div>
-
-      {showForm && (
-        <form
-          className="cf-requests-card"
-          onSubmit={handleSubmit}
-        >
-          <h2>Create Charging Request</h2>
-
-          <div className="cf-requests-form-grid">
-            <label>
-              Charging Point
-              <select
-                name="charger"
-                value={form.charger}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select charger</option>
-
-                {chargerOptions.map((charger) => (
-                  <option key={charger} value={charger}>
-                    {charger}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Required Energy (kWh)
-              <input
-                name="energyKwh"
-                type="number"
-                min="0.1"
-                step="0.1"
-                placeholder="e.g. 25"
-                value={form.energyKwh}
-                onChange={handleChange}
-                required
-              />
-            </label>
-
-            <label>
-              Charging Deadline
-              <input
-                name="deadline"
-                type="datetime-local"
-                value={form.deadline}
-                onChange={handleChange}
-                required
-              />
-            </label>
-          </div>
-
-          {error && (
-            <p className="cf-requests-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="cf-requests-primary"
-          >
-            Create Request
-          </button>
-        </form>
-      )}
-
-      <div className="cf-requests-card">
-        <div className="cf-requests-toolbar">
-          <input
-            type="search"
-            placeholder="Search requests..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="All">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Scheduled">Scheduled</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-
-        <div className="cf-requests-table-scroll">
-          <table className="cf-requests-table">
-            <thead>
-              <tr>
-                <th>Request ID</th>
-                <th>Charger</th>
-                <th>Required Energy</th>
-                <th>Deadline</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredRequests.map((request) => (
-                <tr key={request.id}>
-                  <td>{request.id}</td>
-                  <td>{request.charger}</td>
-                  <td>{request.energyKwh} kWh</td>
-                  <td>
-                    {formatDeadline(request.deadline)}
-                  </td>
-                  <td>
-                    <span
-                      className={`cf-request-status ${request.status.toLowerCase()}`}
-                    >
-                      {request.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredRequests.length === 0 && (
-                <tr>
-                  <td colSpan="5" className="cf-requests-empty">
-                    No requests found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <p className="cf-requests-note">
-        Demo data only. Requests are not yet saved to
-        the backend or processed by the optimizer.
-      </p>
-    </section>
-  );
+  return <section className="cf-requests-page">
+    <div className="cf-requests-heading"><div><h1>Charging Requests</h1><p>Manage and monitor charging requests</p></div><button type="button" className="cf-requests-primary" onClick={() => setShowForm((v) => !v)}>{showForm ? "Cancel" : "+ New Request"}</button></div>
+    <div className="cf-requests-stats"><div className="cf-requests-stat"><span>Total Requests</span><strong>{requests.length}</strong></div><div className="cf-requests-stat"><span>Pending</span><strong>{pending}</strong></div><div className="cf-requests-stat"><span>Scheduled</span><strong>{scheduled}</strong></div></div>
+    {showForm && <form className="cf-requests-card" onSubmit={submit}><h2>Create Charging Request</h2><div className="cf-requests-form-grid"><label>Charging Point<select value={form.charger} onChange={(e) => setForm({ ...form, charger: e.target.value })} required><option value="">Select charger</option>{chargers.map((cp) => <option key={cp.id} value={cp.id}>{cp.code} · {cp.location} ({cp.status})</option>)}</select></label><label>Required Energy (kWh)<input type="number" min="0.1" step="0.1" value={form.energyKwh} onChange={(e) => setForm({ ...form, energyKwh: e.target.value })} required /></label><label>Charging Deadline<input type="datetime-local" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} required /></label></div><button className="cf-requests-primary" disabled={busy}>Create Request</button></form>}
+    {error && <p className="cf-requests-error" role="alert">{error}</p>}
+    <div className="cf-requests-card"><div className="cf-requests-toolbar"><input type="search" placeholder="Search requests..." value={search} onChange={(e) => setSearch(e.target.value)} /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option>All</option>{Object.values(statusNames).map((s) => <option key={s}>{s}</option>)}</select></div><div className="cf-requests-table-scroll"><table className="cf-requests-table"><thead><tr><th>Request ID</th><th>Charger</th><th>Required Energy</th><th>Deadline</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map((r) => <tr key={r.id}><td>#{r.id}</td><td>{r.charge_point_code}</td><td>{Number(r.energy_kwh).toFixed(1)} kWh</td><td>{date(r.deadline_at)}</td><td><span className={`cf-request-status ${(statusNames[r.status] || r.status).toLowerCase()}`}>{statusNames[r.status] || r.status}</span></td><td>{staff && r.status === "submitted" && <><button disabled={busy} onClick={() => transition(ChargeFlowApi.acceptRequest, r.id, r.feasibility !== "feasible")}>Accept</button> <button disabled={busy} onClick={() => transition(ChargeFlowApi.rejectRequest, r.id, "Rejected by operator")}>Reject</button></>}{staff && r.status === "accepted" && <button disabled={busy} onClick={() => transition(ChargeFlowApi.startRequest, r.id)}>Start</button>}{!staff && ["submitted", "accepted"].includes(r.status) && <button disabled={busy} onClick={() => transition(ChargeFlowApi.cancelRequest, r.id)}>Cancel</button>}</td></tr>)}{filtered.length === 0 && <tr><td colSpan="6" className="cf-requests-empty">No requests found.</td></tr>}</tbody></table></div></div>
+  </section>;
 }

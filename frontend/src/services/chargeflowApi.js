@@ -88,6 +88,8 @@ export const ChargeFlowApi = {
 
   sessions: (status) =>
     api(`/sessions${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  updateSessionProgress: (id, payload) =>
+    api(`/sessions/${id}/progress`, { method: "PATCH", body: payload }),
   completeSession: (id) => api(`/sessions/${id}/complete`, { method: "POST", body: {} }),
   interruptSession: (id, reason) =>
     api(`/sessions/${id}/interrupt`, { method: "POST", body: { reason } }),
