@@ -44,6 +44,7 @@ function plan(snapshot) {
   for (let slot = floorToSlot(nowMs, slotMs); slot < horizonEnd; slot += slotMs) {
     const slotEnd = slot + slotMs;
     let siteLeft = siteKw;
+    const pointLeft = new Map(); // остатък на всяка колонка в този интервал
     let demand = false;
 
     for (const r of requests) {
@@ -57,10 +58,12 @@ function plan(snapshot) {
 
       const hours = (to - from) / 3600000;
       const needKw = (r.remaining - r.delivered) / hours;
-      const power = round(Math.max(0, Math.min(needKw, Number(point.limit_kw), siteLeft)), 2);
+      const left = pointLeft.has(point.id) ? pointLeft.get(point.id) : Number(point.limit_kw);
+      const power = round(Math.max(0, Math.min(needKw, left, siteLeft)), 2);
       if (power <= 0) continue;
 
       siteLeft = round(siteLeft - power, 2);
+      pointLeft.set(point.id, round(left - power, 2));
       r.delivered += power * hours;
       allocations.push({
         request_id: r.id,

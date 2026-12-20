@@ -88,3 +88,19 @@ test('hook за алгоритъма на Манол: setPlanningEngine подм
   setPlanningEngine(null);
   assert.throws(() => setPlanningEngine({}), TypeError);
 });
+
+test('две поредни заявки на една колонка в общ 15-мин интервал не надвишават лимита ѝ', () => {
+  // първата свършва в 10:05, втората започва в 10:05 – и двете попадат в интервала 10:00–10:15
+  const snap = snapshot(100, [
+    { id: 1, charge_point_id: 1, status: 'accepted', remaining_kwh: 50, start_at: NOW, deadline_at: at(5 / 60), created_at: at(-2) },
+    { id: 2, charge_point_id: 1, status: 'accepted', remaining_kwh: 50, start_at: at(5 / 60), deadline_at: at(2), created_at: at(-1) },
+  ]);
+  const result = baseline.plan(snap);
+  const perPointSlot = {};
+  for (const a of result.allocations) {
+    const k = `${a.charge_point_id}@${a.slot_start}`;
+    perPointSlot[k] = (perPointSlot[k] || 0) + a.power_kw;
+  }
+  for (const total of Object.values(perPointSlot)) assert.ok(total <= 11 + 1e-9, `${total} kW > 11 kW`);
+  assert.deepEqual(validatePlan(snap, result), []);
+});
