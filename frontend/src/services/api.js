@@ -1,3 +1,4 @@
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export async function apiRequest(path, options = {}) {
@@ -6,13 +7,17 @@ export async function apiRequest(path, options = {}) {
   }
 
   const headers = new Headers(options.headers);
+  const token = sessionStorage.getItem("chargeflow_token");
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
 
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
   const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
     ...options,
     headers,
   });
@@ -26,9 +31,9 @@ export async function apiRequest(path, options = {}) {
 
     try {
       const error = await response.json();
-      message = error.message || message;
+      message = error.message || error.error || message;
     } catch {
-      // The response may not contain JSON.
+      // Response may not contain JSON.
     }
 
     throw new Error(message);

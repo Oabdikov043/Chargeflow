@@ -1,9 +1,13 @@
 
 import React, { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import "./Login.css";
 
 export default function Register() {
+  const navigate = useNavigate();
+  const { register } = useAuth();
+
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -14,6 +18,7 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -31,7 +36,7 @@ export default function Register() {
     setMessage("");
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const newErrors = {};
@@ -53,8 +58,11 @@ export default function Register() {
     if (!form.confirmPassword) {
       newErrors.confirmPassword =
         "Please confirm your password.";
-    } else if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match.";
+    } else if (
+      form.password !== form.confirmPassword
+    ) {
+      newErrors.confirmPassword =
+        "Passwords do not match.";
     }
 
     setErrors(newErrors);
@@ -64,10 +72,23 @@ export default function Register() {
       return;
     }
 
-    // TODO: Send registration data to the backend API.
-    setMessage(
-      "Form is valid. Registration API is not connected yet."
-    );
+    setIsSubmitting(true);
+
+    try {
+      await register(
+        form.fullName.trim(),
+        form.email.trim(),
+        form.password
+      );
+
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(
+        error.message || "Registration failed."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -84,6 +105,7 @@ export default function Register() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="login-field">
             <label htmlFor="fullName">Full Name</label>
+
             <input
               type="text"
               id="fullName"
@@ -93,6 +115,7 @@ export default function Register() {
               value={form.fullName}
               onChange={handleChange}
             />
+
             {errors.fullName && (
               <span className="login-error">
                 {errors.fullName}
@@ -101,7 +124,10 @@ export default function Register() {
           </div>
 
           <div className="login-field">
-            <label htmlFor="registerEmail">Email Address</label>
+            <label htmlFor="registerEmail">
+              Email Address
+            </label>
+
             <input
               type="email"
               id="registerEmail"
@@ -111,6 +137,7 @@ export default function Register() {
               value={form.email}
               onChange={handleChange}
             />
+
             {errors.email && (
               <span className="login-error">
                 {errors.email}
@@ -119,7 +146,9 @@ export default function Register() {
           </div>
 
           <div className="login-field">
-            <label htmlFor="registerPassword">Password</label>
+            <label htmlFor="registerPassword">
+              Password
+            </label>
 
             <div className="login-password-wrapper">
               <input
@@ -135,7 +164,14 @@ export default function Register() {
               <button
                 type="button"
                 className="login-toggle-password"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={() =>
+                  setShowPassword(!showPassword)
+                }
+                aria-label={
+                  showPassword
+                    ? "Hide password"
+                    : "Show password"
+                }
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
@@ -152,6 +188,7 @@ export default function Register() {
             <label htmlFor="confirmPassword">
               Confirm Password
             </label>
+
             <input
               type="password"
               id="confirmPassword"
@@ -170,13 +207,19 @@ export default function Register() {
           </div>
 
           {message && (
-            <p className="login-info" role="status">
+            <p className="login-info" role="alert">
               {message}
             </p>
           )}
 
-          <button type="submit" className="login-submit">
-            Create Account
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Creating Account..."
+              : "Create Account"}
           </button>
         </form>
 
@@ -187,6 +230,7 @@ export default function Register() {
               Sign in
             </Link>
           </p>
+
           <span>ChargeFlow Management System</span>
         </div>
       </div>

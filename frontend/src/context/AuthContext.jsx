@@ -6,9 +6,9 @@ import React, {
   useState,
 } from "react";
 
-const AuthContext = createContext(null);
+import { apiRequest } from "../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const AuthContext = createContext(null);
 
 const isPreview =
   import.meta.env.DEV &&
@@ -16,48 +16,73 @@ const isPreview =
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(
-    !isPreview && Boolean(API_URL)
-  );
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (isPreview || !API_URL) {
-      setIsLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
+    let active = true;
 
     async function checkSession() {
-      try {
-        // Temporary API contract - to be agreed with Backend team.
-        const response = await fetch(`${API_URL}/auth/me`, {
-          credentials: "include",
-          signal: controller.signal,
-        });
+      const token = sessionStorage.getItem("chargeflow_token");
 
-        if (response.ok) {
-          const data = await response.json();
-          setUser(data.user ?? null);
-        } else {
-          setUser(null);
+      if (isPreview || !token) {
+        if (active) setIsLoading(false);
+        return;
+      }
+
+      try {
+        const currentUser = await apiRequest("/auth/me");
+
+        if (active) {
+          setUser(currentUser);
         }
       } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Session check failed:", error);
+        console.error("Session check failed:", error);
+
+        sessionStorage.removeItem("chargeflow_token");
+
+        if (active) {
           setUser(null);
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
+        if (active) setIsLoading(false);
       }
     }
 
     checkSession();
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  async function login(email, password) {
+    const data = await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+
+    sessionStorage.setItem("chargeflow_token", data.token);
+    setUser(data.user);
+
+    return data.user;
+  }
+
+  async function register(name, email, password) {
+    const data = await apiRequest("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+
+    sessionStorage.setItem("chargeflow_token", data.token);
+    setUser(data.user);
+
+    return data.user;
+  }
+
+  function logout() {
+    sessionStorage.removeItem("chargeflow_token");
+    setUser(null);
+  }
 
   return (
     <AuthContext.Provider
@@ -66,6 +91,9 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(user),
         isLoading,
         isPreview,
+        login,
+        register,
+        logout,
       }}
     >
       {children}

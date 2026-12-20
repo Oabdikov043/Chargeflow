@@ -1,96 +1,102 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 import "./Dashboard.css";
 
-const sites = [
-  {
-    id: 1,
-    name: "Sofia - Center",
-    limitKw: 100,
-    allocatedKw: 56,
-  },
-  {
-    id: 2,
-    name: "Sofia - North",
-    limitKw: 30,
-    allocatedKw: 0,
-  },
-  {
-    id: 3,
-    name: "Sofia - West",
-    limitKw: 120,
-    allocatedKw: 0,
-  },
-];
+const formatKw = (value) => `${Number(value).toFixed(1)} kW`;
 
-const chargers = [
-  {
-    id: 1,
-    name: "Charger AC-01",
-    site: "Sofia - Center",
-    maxPowerKw: 22,
-    allocatedKw: 11,
-    status: "Charging",
-  },
-  {
-    id: 2,
-    name: "Charger DC-01",
-    site: "Sofia - Center",
-    maxPowerKw: 50,
-    allocatedKw: 45,
-    status: "Charging",
-  },
-  {
-    id: 3,
-    name: "Charger AC-02",
-    site: "Sofia - North",
-    maxPowerKw: 11,
-    allocatedKw: 0,
-    status: "Available",
-  },
-  {
-    id: 4,
-    name: "Charger DC-02",
-    site: "Sofia - West",
-    maxPowerKw: 150,
-    allocatedKw: 0,
-    status: "Faulted",
-  },
-];
-
-const powerHistory = [
-  { time: "08:00", power: 12 },
-  { time: "09:00", power: 18 },
-  { time: "10:00", power: 24 },
-  { time: "11:00", power: 32 },
-  { time: "12:00", power: 40 },
-  { time: "13:00", power: 52 },
-  { time: "14:00", power: 56 },
-];
+const statusLabels = {
+  available: "Available",
+  charging: "Charging",
+  faulted: "Faulted",
+  offline: "Offline",
+};
 
 export default function Dashboard() {
+  const [site, setSite] = useState(null);
+  const [chargers, setChargers] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadDashboard() {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const [siteData, pointsData] = await Promise.all([
+        apiRequest("/site"),
+        apiRequest("/charge-points"),
+      ]);
+
+      if (!Array.isArray(pointsData)) {
+        throw new Error("Invalid charging points response.");
+      }
+
+      setSite(siteData);
+      setChargers(pointsData);
+    } catch (err) {
+      setError(err.message || "Failed to load dashboard.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="cf-dashboard">
+        <h1>Dashboard</h1>
+        <p>Loading charging infrastructure...</p>
+      </div>
+    );
+  }
+
+  if (error || !site) {
+    return (
+      <div className="cf-dashboard">
+        <h1>Dashboard</h1>
+
+        <p role="alert">
+          {error || "Site information is unavailable."}
+        </p>
+
+        <button type="button" onClick={loadDashboard}>
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
   const totalChargers = chargers.length;
 
-  const activeSessions = chargers.filter(
-    (charger) => charger.status === "Charging"
+  const chargingPoints = chargers.filter(
+    (charger) => charger.status === "charging"
   ).length;
 
-  const allocatedPower = chargers.reduce(
-    (sum, charger) => sum + charger.allocatedKw,
+  const availableChargers = chargers.filter(
+    (charger) => charger.status === "available"
+  ).length;
+
+  const faultedChargers = chargers.filter(
+    (charger) => charger.status === "faulted"
+  ).length;
+
+  const totalSitePower = Number(site.max_total_power_kw);
+  const buildingReserve = Number(site.building_reserve_kw);
+
+  const availableEvPower = totalSitePower - buildingReserve;
+
+  const totalConfiguredLimits = chargers.reduce(
+    (sum, charger) =>
+      sum + Number(charger.current_limit_kw),
     0
   );
 
-  const totalSiteLimit = sites.reduce(
-    (sum, site) => sum + site.limitKw,
-    0
-  );
-
-  const utilization =
-    totalSiteLimit > 0
-      ? (allocatedPower / totalSiteLimit) * 100
-      : 0;
-
-  const energyDelivered = 61.4;
+  const limitsExceedCapacity =
+    totalConfiguredLimits > availableEvPower;
 
   const stats = [
     {
@@ -99,21 +105,28 @@ export default function Dashboard() {
       icon: "🔌",
     },
     {
-      label: "Active Sessions",
-      value: activeSessions,
+      label: "Charging Points",
+      value: chargingPoints,
       icon: "🔋",
     },
     {
-      label: "Allocated Power",
-      value: `${allocatedPower} kW`,
+      label: "EV Power Capacity",
+      value: formatKw(availableEvPower),
       icon: "⚡",
     },
     {
       label: "Energy Delivered",
-      value: `${energyDelivered} kWh`,
+      value: "N/A",
       icon: "📊",
     },
   ];
+
+  const maxPointPower = Math.max(
+    1,
+    ...chargers.map(
+      (charger) => Number(charger.max_power_kw)
+    )
+  );
 
   return (
     <div className="cf-dashboard">
@@ -124,7 +137,7 @@ export default function Dashboard() {
         </div>
 
         <span className="cf-dashboard-demo">
-          Demo Data
+          Backend Connected
         </span>
       </div>
 
@@ -136,6 +149,7 @@ export default function Dashboard() {
           >
             <div className="cf-dashboard-stat-top">
               <span>{stat.label}</span>
+
               <span className="cf-dashboard-stat-icon">
                 {stat.icon}
               </span>
@@ -150,106 +164,131 @@ export default function Dashboard() {
         <section className="cf-dashboard-panel">
           <div className="cf-dashboard-panel-header">
             <div>
-              <h2>Power Usage</h2>
-              <p>Simulated power allocation history</p>
+              <h2>Configured Charger Limits</h2>
+              <p>
+                Maximum configured power per charging point
+              </p>
             </div>
           </div>
 
           <div className="cf-dashboard-chart">
-            {powerHistory.map((point) => (
-              <div
-                className="cf-dashboard-chart-item"
-                key={point.time}
-              >
-                <div className="cf-dashboard-chart-value">
-                  {point.power} kW
-                </div>
+            {chargers.map((charger) => {
+              const limit = Number(
+                charger.current_limit_kw
+              );
 
-                <div className="cf-dashboard-chart-track">
-                  <div
-                    className="cf-dashboard-chart-bar"
-                    style={{
-                      height: `${point.power}%`,
-                    }}
-                    title={`${point.time}: ${point.power} kW`}
-                  />
-                </div>
+              const percentage =
+                (limit / maxPointPower) * 100;
 
-                <span>{point.time}</span>
-              </div>
-            ))}
+              return (
+                <div
+                  className="cf-dashboard-chart-item"
+                  key={charger.id}
+                >
+                  <div className="cf-dashboard-chart-value">
+                    {limit} kW
+                  </div>
+
+                  <div className="cf-dashboard-chart-track">
+                    <div
+                      className="cf-dashboard-chart-bar"
+                      style={{
+                        height: `${Math.min(
+                          Math.max(percentage, 0),
+                          100
+                        )}%`,
+                      }}
+                      title={`${charger.code}: ${limit} kW`}
+                    />
+                  </div>
+
+                  <span>{charger.code}</span>
+                </div>
+              );
+            })}
           </div>
 
           <p className="cf-dashboard-chart-note">
-            Chart scale: 0-100 kW.
-            Values are simulated, not live measurements.
+            Chart scale: 0–{maxPointPower} kW.
+            These values are configured power ceilings,
+            not actual power consumption.
           </p>
         </section>
 
         <section className="cf-dashboard-panel">
           <div className="cf-dashboard-panel-header">
             <div>
-              <h2>Power Allocation</h2>
-              <p>Power usage by charging site</p>
+              <h2>Power Configuration</h2>
+              <p>Power constraints for the charging site</p>
             </div>
           </div>
 
           <div className="cf-dashboard-power-summary">
             <div>
-              <span>Total Site Limits</span>
-              <strong>{totalSiteLimit} kW</strong>
+              <span>Total Site Power</span>
+              <strong>{formatKw(totalSitePower)}</strong>
             </div>
 
             <div>
-              <span>Allocated Power</span>
-              <strong>{allocatedPower} kW</strong>
+              <span>Building Reserve</span>
+              <strong>{formatKw(buildingReserve)}</strong>
             </div>
 
             <div>
-              <span>Utilization</span>
-              <strong>{utilization.toFixed(1)}%</strong>
+              <span>EV Capacity</span>
+              <strong>{formatKw(availableEvPower)}</strong>
             </div>
           </div>
 
           <div className="cf-dashboard-sites">
-            {sites.map((site) => {
-              const percentage =
-                (site.allocatedKw / site.limitKw) * 100;
+            <div className="cf-dashboard-site">
+              <div className="cf-dashboard-site-label">
+                <span>{site.name}</span>
 
-              return (
+                <strong>
+                  {formatKw(totalConfiguredLimits)}
+                  {" / "}
+                  {formatKw(availableEvPower)}
+                </strong>
+              </div>
+
+              <div className="cf-dashboard-progress">
                 <div
-                  className="cf-dashboard-site"
-                  key={site.id}
-                >
-                  <div className="cf-dashboard-site-label">
-                    <span>{site.name}</span>
-                    <strong>
-                      {site.allocatedKw} / {site.limitKw} kW
-                    </strong>
-                  </div>
+                  className={
+                    limitsExceedCapacity
+                      ? "cf-dashboard-progress-fill over"
+                      : "cf-dashboard-progress-fill"
+                  }
+                  style={{
+                    width: `${
+                      availableEvPower > 0
+                        ? Math.min(
+                            (totalConfiguredLimits /
+                              availableEvPower) *
+                              100,
+                            100
+                          )
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
 
-                  <div className="cf-dashboard-progress">
-                    <div
-                      className={
-                        percentage > 100
-                          ? "cf-dashboard-progress-fill over"
-                          : "cf-dashboard-progress-fill"
-                      }
-                      style={{
-                        width: `${Math.min(percentage, 100)}%`,
-                      }}
-                    />
-                  </div>
-
-                  {percentage > 100 && (
-                    <p className="cf-dashboard-warning">
-                      Power limit exceeded
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+              {limitsExceedCapacity && (
+                <p className="cf-dashboard-warning">
+                  Configured point limits exceed the
+                  shared EV power capacity. The planner
+                  must enforce the site constraint.
+                </p>
+              )}
+            </div>
           </div>
+
+          <p className="cf-dashboard-chart-note">
+            The progress bar compares configured point
+            ceilings with available EV capacity.
+            It does not show real-time utilization.
+          </p>
         </section>
       </div>
 
@@ -257,7 +296,26 @@ export default function Dashboard() {
         <div className="cf-dashboard-panel-header">
           <div>
             <h2>Charging Stations</h2>
-            <p>Current simulated charger status</p>
+            <p>
+              Current charging point data from PostgreSQL
+            </p>
+          </div>
+        </div>
+
+        <div className="cf-dashboard-power-summary">
+          <div>
+            <span>Available</span>
+            <strong>{availableChargers}</strong>
+          </div>
+
+          <div>
+            <span>Charging</span>
+            <strong>{chargingPoints}</strong>
+          </div>
+
+          <div>
+            <span>Faulted</span>
+            <strong>{faultedChargers}</strong>
           </div>
         </div>
 
@@ -266,40 +324,61 @@ export default function Dashboard() {
             <thead>
               <tr>
                 <th>Charger</th>
-                <th>Site</th>
+                <th>Location</th>
                 <th>Max Power</th>
-                <th>Allocated</th>
+                <th>Current Limit</th>
                 <th>Status</th>
               </tr>
             </thead>
 
             <tbody>
-              {chargers.map((charger) => (
-                <tr key={charger.id}>
-                  <td>{charger.name}</td>
-                  <td>{charger.site}</td>
-                  <td>{charger.maxPowerKw} kW</td>
-                  <td>{charger.allocatedKw} kW</td>
-                  <td>
-                    <span
-                      className={
-                        `cf-dashboard-status ${charger.status.toLowerCase()}`
-                      }
-                    >
-                      {charger.status}
-                    </span>
+              {chargers.map((charger) => {
+                const status = String(
+                  charger.status || "offline"
+                ).toLowerCase();
+
+                return (
+                  <tr key={charger.id}>
+                    <td>{charger.code}</td>
+                    <td>{charger.location}</td>
+
+                    <td>
+                      {formatKw(charger.max_power_kw)}
+                    </td>
+
+                    <td>
+                      {formatKw(charger.current_limit_kw)}
+                    </td>
+
+                    <td>
+                      <span
+                        className={`cf-dashboard-status ${status}`}
+                      >
+                        {statusLabels[status] || status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+
+              {chargers.length === 0 && (
+                <tr>
+                  <td colSpan="5">
+                    No charging stations found.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
       <p className="cf-dashboard-note">
-        Dashboard preview only. Data is not synchronized
-        with Chargers, Requests, Sessions or the backend
-        optimization planner.
+        Dashboard data is loaded from the ChargeFlow
+        backend. Actual energy delivered, live power
+        allocation and historical consumption will be
+        available after integration with the planner,
+        simulation and monitoring modules.
       </p>
     </div>
   );

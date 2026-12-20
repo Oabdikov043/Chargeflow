@@ -1,6 +1,6 @@
 
 import React from "react";
-import { Routes, Route } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
 
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -16,11 +16,11 @@ import Dashboard from "./pages/Dashboard";
 import Simulation from "./pages/Simulation";
 import Reports from "./pages/Reports";
 
-function Page({ title }) {
+function PageNotFound() {
   return (
     <section className="cf-page">
-      <h1>{title}</h1>
-      <p>This page will be developed soon.</p>
+      <h1>404 - Page Not Found</h1>
+      <p>The page you are looking for does not exist.</p>
     </section>
   );
 }
@@ -35,18 +35,29 @@ export default function App() {
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<MainLayout />}>
+          {/* Dashboard */}
           <Route index element={<Dashboard />} />
+          <Route path="dashboard" element={<Dashboard />} />
+
+          {/* Chargers management */}
           <Route path="chargers" element={<Chargers />} />
+          <Route path="sites" element={<SitePowerLimits />} />
+
+          {/* Charging requests and sessions */}
           <Route path="requests" element={<Requests />} />
           <Route path="sessions" element={<Sessions />} />
+
+          {/* Simulation and reports */}
           <Route path="simulation" element={<Simulation />} />
           <Route path="reports" element={<Reports />} />
+
+          {/* User profile */}
           <Route path="profile" element={<Profile />} />
-          <Route path="sites" element={<SitePowerLimits />} />
         </Route>
       </Route>
 
-      <Route path="*" element={<Page title="Page not found" />} />
+      {/* Unknown routes */}
+      <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
 }
